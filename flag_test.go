@@ -174,6 +174,47 @@ func (suite *FlagSuite) TestEnumFlagWithFunc() {
 	suite.Equal("invalid argument \"four\" for \"--state\" flag: Flag value \"four\" is invalid. Expected values are one, two, three", err.Error())
 }
 
+func (suite *FlagSuite) TestEnumFlagCaseInsensitive() {
+	root := suite.NewCommand()
+	state := flags.NewEnumFlag("One", "Two", "three").WithCaseInsensitive()
+	root.Flags().Var(state, "state", "State of the flag")
+
+	suite.Assert().True(state.CaseInsensitive)
+
+	output, err := suite.Execute(root, "--state", "two")
+	suite.Require().NoError(err)
+	suite.Assert().Equal("Two", output, "the flag should get the value as spelled in the allowed values")
+
+	output, err = suite.Execute(root, "--state", "THREE")
+	suite.Require().NoError(err)
+	suite.Assert().Equal("three", output, "the flag should get the value as spelled in the allowed values")
+
+	_, err = suite.Execute(root, "--state", "four")
+	suite.Require().Error(err)
+	suite.Equal("invalid argument \"four\" for \"--state\" flag: Flag value \"four\" is invalid. Expected values are One, Two, three", err.Error())
+}
+
+func (suite *FlagSuite) TestEnumFlagCaseSensitiveByDefault() {
+	root := suite.NewCommand()
+	state := flags.NewEnumFlag("One", "Two")
+	root.Flags().Var(state, "state", "State of the flag")
+
+	_, err := suite.Execute(root, "--state", "one")
+	suite.Require().Error(err, "the flag should be case sensitive by default")
+}
+
+func (suite *FlagSuite) TestEnumFlagWithFuncCaseInsensitive() {
+	root := suite.NewCommand()
+	state := flags.NewEnumFlagWithFunc(root, "", func(context.Context, *cobra.Command, []string, string) ([]string, error) {
+		return []string{"GenesysCSP", "gildas_cherruel"}, nil
+	}).WithCaseInsensitive()
+	root.Flags().Var(state, "state", "State of the flag")
+
+	output, err := suite.Execute(root, "--state", "genesyscsp")
+	suite.Require().NoError(err)
+	suite.Assert().Equal("GenesysCSP", output)
+}
+
 func (suite *FlagSuite) TestEnumFlagWithFuncShouldHaveCommand() {
 	suite.Panics(func() {
 		_ = flags.NewEnumFlagWithFunc(nil, "one", func(context.Context, *cobra.Command, []string, string) ([]string, error) {

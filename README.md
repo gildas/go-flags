@@ -63,6 +63,13 @@ Note that the default value is not prepended with a `+` in this case.
 
 **Note:** Since 0.5.0, when creating the `EnumFlag` with a function, you must provide the command as the first argument. This is a breaking change from previous versions.
 
+By default, the values are case sensitive. You can make the flag case insensitive with `WithCaseInsensitive`, the flag then gets the value as it is spelled in the allowed values:
+
+```go
+state := flags.NewEnumFlag("One", "Two", "Three").WithCaseInsensitive()
+// --state two sets the flag value to "Two"
+```
+
 ### EnumSliceFlag
 
 You can use the `EnumSliceFlag` to define a flag that can only take a set of predefined values:

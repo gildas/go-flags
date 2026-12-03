@@ -16,11 +16,15 @@ type AllowedFunc func(ctx context.Context, cmd *cobra.Command, args []string, to
 // EnumFlag represents a flag that can only have a value from a list of allowed values
 //
 // If the AllowedFunc is set, the Allowed values are ignored and the function is called to get the allowed values.
+//
+// If CaseInsensitive is true, the value is matched against the allowed values without regard to case,
+// and the flag gets the allowed value as it is spelled in the allowed values.
 type EnumFlag struct {
-	Allowed     []string
-	AllowedFunc AllowedFunc
-	Value       string
-	cmd         *cobra.Command
+	Allowed         []string
+	AllowedFunc     AllowedFunc
+	Value           string
+	CaseInsensitive bool
+	cmd             *cobra.Command
 }
 
 // NewEnumFlag creates a new EnumFlag
@@ -64,6 +68,17 @@ func NewEnumFlagWithFunc(cmd *cobra.Command, defaultValue string, allowedFunc Al
 	}
 }
 
+// WithCaseInsensitive makes the flag match its allowed values without regard to case
+//
+// Example:
+//
+//	flag := flags.NewEnumFlag("One", "Two").WithCaseInsensitive()
+//	// --flag one sets the flag value to "One"
+func (flag *EnumFlag) WithCaseInsensitive() *EnumFlag {
+	flag.CaseInsensitive = true
+	return flag
+}
+
 // Type returns the type of the flag
 //
 // implements pflag.Value
@@ -87,7 +102,12 @@ func (flag *EnumFlag) Set(value string) (err error) {
 	if flag.AllowedFunc != nil && len(flag.Allowed) == 0 {
 		flag.Allowed, _ = flag.AllowedFunc(flag.cmd.Context(), flag.cmd, nil, "")
 	}
-	if slices.Contains(flag.Allowed, value) {
+	if flag.CaseInsensitive {
+		if index := slices.IndexFunc(flag.Allowed, func(allowed string) bool { return strings.EqualFold(allowed, value) }); index >= 0 {
+			flag.Value = flag.Allowed[index]
+			return nil
+		}
+	} else if slices.Contains(flag.Allowed, value) {
 		flag.Value = value
 		return nil
 	}
